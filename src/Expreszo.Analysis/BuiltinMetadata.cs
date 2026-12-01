@@ -110,6 +110,11 @@ public static class BuiltinMetadata
             Op("or", "a or b", "Logical OR (short-circuits). Alias: ||."),
             Op("||", "a || b", "Logical OR (short-circuits). Alias: or."),
             Op(
+                "|>",
+                "value |> fn(a, b)",
+                "Pipe: passes the left value as the first argument of the right-hand call, i.e. fn(value, a, b)."
+            ),
+            Op(
                 "??",
                 "a ?? fallback",
                 "Null-coalesce. Treats null, undefined, NaN, and ±Infinity as nullish."

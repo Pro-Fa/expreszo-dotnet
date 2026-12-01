@@ -21,6 +21,7 @@ Operators are listed from highest to lowest precedence:
 | `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `not in` | Left | Comparison |
 | `and`, `&&`              | Left          | Logical AND (short-circuits) |
 | `or`, `\|\|`             | Left          | Logical OR (short-circuits) |
+| `\|>`                    | Left          | Pipe: passes the left value as the first argument of the right-hand call |
 | `x ? y : z`              | Right         | Ternary conditional |
 | `=>`                     | Right         | Arrow function |
 | `=`                      | Right         | Variable assignment |
@@ -41,7 +42,7 @@ Strings accept `\n`, `\t`, `\r`, `\b`, `\f`, `\/`, `\\`, `\'`, `\"`, and `\uXXXX
 
 ## Concatenation Operator
 
-The `|` (pipe) operator concatenates arrays or strings:
+The `|` (concatenation) operator combines arrays or strings:
 
 - If both operands are arrays, they are concatenated as arrays.
 - If both operands are strings, they are concatenated as strings.
@@ -55,6 +56,43 @@ The `|` (pipe) operator concatenates arrays or strings:
 ```
 
 The `+` operator requires both operands to be numbers. String concatenation uses `|`.
+
+## Pipe Operator
+
+`|>` passes the value on its left to the callable on its right as the **first argument**. It is the
+loosest expression operator: everything to its left is piped, and the right-hand side must be a
+single function reference or call.
+
+| Expression | Equivalent |
+|:---------- |:---------- |
+| `x \|> f` | `f(x)` |
+| `x \|> f(a, b)` | `f(x, a, b)` |
+| `x \|> obj.method` | `obj.method(x)` |
+
+```
+9 |> sqrt                        → 3
+"abc" |> toUpper                 → "ABC"
+[1, 2, 3] |> filter(x => x > 1)  → [2, 3]
+
+items |> filter(x => x.price > 100) |> map(x => x.name) |> join(", ")
+```
+
+Chains evaluate left to right. Because `|>` binds looser than arithmetic, comparison and logical
+operators, everything on its left is piped:
+
+```
+1 + 2 |> sqrt   → sqrt(3)
+a and b |> f    → f(a and b)
+```
+
+To combine a pipeline's result with another operator, wrap it in parentheses:
+
+```
+(9 |> sqrt) + 1     → 4
+(items |> count) > 3
+```
+
+> **Note:** `|` is array/string concatenation; `|>` is piping. They are different operators.
 
 ## Unary Operators
 

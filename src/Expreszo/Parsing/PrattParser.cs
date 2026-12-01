@@ -378,7 +378,7 @@ internal sealed class PrattParser
     private Node ParseConditionalExpression()
     {
         EnterRecursion();
-        Node expr = ParseOrExpression();
+        Node expr = ParsePipeExpression();
 
         while (Accept(TokenKind.Op, "?"))
         {
@@ -398,6 +398,107 @@ internal sealed class PrattParser
         _depth--;
         return expr;
     }
+
+    // ---------- pipe (|>) ----------
+
+    /// <summary>
+    /// `value |> fn(a, b)` evaluates as `fn(value, a, b)` - the piped value is
+    /// inserted as the first argument; `value |> fn` becomes `fn(value)`.
+    /// </summary>
+    /// <remarks>
+    /// Precedence sits between `=`/`?:` and `or`, so `a + b |> f` pipes the
+    /// whole sum and `a and b |> f` pipes the whole conjunction. Left
+    /// associative: `a |> f |> g` runs left to right.
+    /// </remarks>
+    private Node ParsePipeExpression()
+    {
+        Node left = ParseOrExpression();
+        bool piped = false;
+        while (Accept(TokenKind.Op, "|>"))
+        {
+            piped = true;
+            Node target = ParsePipeTarget();
+            TextSpan sp = SpanBetween(left.Span.Start, target.Span.End);
+            left = new Binary("|>", left, target, sp);
+        }
+        if (piped)
+        {
+            RejectDanglingOperatorAfterPipe();
+        }
+        return left;
+    }
+
+    /// <summary>
+    /// Parse the right-hand side of `|>`: exactly one callable plus its optional
+    /// argument list, never a binary expression. That keeps `a + b |> f` equal
+    /// to `(a + b) |> f`.
+    /// </summary>
+    /// <remarks>
+    /// Bare prefix-operator identifiers need a special case: `ParseFunctionCall`
+    /// treats them as a prefix application and demands an operand, but in pipe
+    /// position `sqrt` is a function reference. `sqrt(...)` still takes the
+    /// normal call path.
+    /// </remarks>
+    private Node ParsePipeTarget()
+    {
+        Token t = Peek();
+        if (IsPrefixOperatorToken(t) && IsWordOperator(t.Text))
+        {
+            Token next = PeekAt(1);
+            if (next.Kind != TokenKind.Paren || next.Text != "(")
+            {
+                int start = t.Index;
+                int end = PeekEnd();
+                _cursor = _cursor.Advance();
+                return new Ident(t.Text, SpanBetween(start, end));
+            }
+        }
+        return ParsePostfixExpression();
+    }
+
+    /// <summary>
+    /// `|>` is the loosest expression operator, so a pipeline must be
+    /// parenthesised before it is combined with anything else
+    /// (`(x |> count) > 3`). Without this guard the dangling operator would
+    /// surface as a bare "Expected EOF" pointing at the wrong token.
+    /// </summary>
+    private void RejectDanglingOperatorAfterPipe()
+    {
+        Token t = Peek();
+        if (t.Kind != TokenKind.Op)
+        {
+            return;
+        }
+        if (SymbolicBinaryOps.Contains(t.Text) || _config.IsNamedOperator(t.Text))
+        {
+            Error(
+                $"Unexpected '{t.Text}' after a '|>' pipeline. Wrap the pipeline in parentheses, e.g. (value |> fn) {t.Text} other"
+            );
+        }
+    }
+
+    /// <summary>Symbolic operators that bind tighter than `|>`.</summary>
+    private static readonly HashSet<string> SymbolicBinaryOps = new(StringComparer.Ordinal)
+    {
+        "+",
+        "-",
+        "*",
+        "/",
+        "%",
+        "^",
+        "|",
+        "==",
+        "!=",
+        "<",
+        "<=",
+        ">",
+        ">=",
+        "??",
+    };
+
+    /// <summary>True for word-shaped operators (`sqrt`, `length`, `not`).</summary>
+    private static bool IsWordOperator(string op) =>
+        op.Length > 0 && (char.IsAsciiLetter(op[0]) || op[0] == '_');
 
     // ---------- or / and (short-circuit with Paren RHS) ----------
 

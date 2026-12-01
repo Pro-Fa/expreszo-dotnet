@@ -15,7 +15,7 @@ A safe, extensible expression evaluator for .NET - a configurable alternative to
 
 ## Highlights
 
-- Pratt parser, immutable AST, 27 operators, 84 built-in functions.
+- Pratt parser, immutable AST, 28 operators, 84 built-in functions.
 - **JsonDocument-based I/O** - variables in, results out, using `System.Text.Json` primitives.
 - Single async-capable evaluator with a synchronous fast path (`ValueTask<Value>` under the hood).
 - **Native AOT and trim compatible** - zero reflection, zero runtime code generation. CI verifies on every PR.
@@ -114,6 +114,7 @@ clock/zone configuration, input shapes, and the full function reference.
 | Comparison | `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `not in` |
 | Logical | `and` / `&&`, `or` / `\|\|`, `not` / `!` |
 | Ternary / coalesce | `cond ? a : b`, `x ?? fallback` |
+| Pipe | `items \|> filter(x => x > 1) \|> count` |
 | Type cast | `x as "number"`, `x as "int"`, `x as "boolean"` |
 | Member access | `obj.name`, `xs[0]` |
 | Arrays & spread | `[1, 2, ...rest]` |

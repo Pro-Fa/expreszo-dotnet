@@ -48,6 +48,19 @@ Short-circuits: `and` / `&&` only evaluate the right-hand side if the left is tr
 | `x ?? 0` | x or 0 | Coalesce (null / undefined / NaN / Infinity fallback) |
 | `if(cond, a, b)` | lazy | Function form; only the chosen branch evaluates |
 
+## Piping
+
+| Expression | Result | Description |
+|:-----------|:-------|:------------|
+| `9 \|> sqrt` | `3` | Pass a value to a function |
+| `"abc" \|> toUpper` | `"ABC"` | Pipe into any function |
+| `[1, 2, 3] \|> filter(x => x > 1)` | `[2, 3]` | Value becomes the first argument |
+| `[1, 2, 3] \|> filter(x => x > 1) \|> count` | `2` | Chains evaluate left to right |
+| `(9 \|> sqrt) + 1` | `4` | Parenthesise before combining |
+
+> `|>` is the loosest expression operator. Everything to its left is piped; the right-hand side must
+> be a single function reference or call. To combine a pipeline with anything else, parenthesise it.
+
 ## Concatenation and Type Cast
 
 | Expression | Result | Description |
