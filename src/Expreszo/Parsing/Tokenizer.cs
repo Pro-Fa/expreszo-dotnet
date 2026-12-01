@@ -693,6 +693,7 @@ internal sealed class Tokenizer(ParserConfig config, string? expression)
             ('=', '=') => "==",
             ('!', '=') => "!=",
             ('|', '|') => "||",
+            ('|', '>') => "|>",
             ('&', '&') => "&&",
             _ => null,
         };

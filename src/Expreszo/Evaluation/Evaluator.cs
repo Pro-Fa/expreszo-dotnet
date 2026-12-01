@@ -146,7 +146,36 @@ internal sealed class Evaluator(OperatorTable ops, ParserConfig config)
         {
             return EvalShortCircuit(b, ctx);
         }
+        if (b.Op == "|>")
+        {
+            return EvalPipe(b, ctx);
+        }
         return EvalGenericBinary(b, ctx);
+    }
+
+    /// <summary>
+    /// `value |> fn(a, b)` evaluates as `fn(value, a, b)`: the piped value is
+    /// inserted as the first argument.
+    /// </summary>
+    /// <remarks>
+    /// The left operand is evaluated exactly once and frozen as a
+    /// <see cref="RawLit"/>, then a synthetic <see cref="Call"/> is handed to
+    /// <see cref="EvalCall"/>. Routing through the normal call path - rather
+    /// than invoking <c>Value.Function.Impl</c> directly - preserves the
+    /// reference-identity callable allow-list, the max-call-depth guard, and
+    /// cancellation-token observation.
+    /// </remarks>
+    private async ValueTask<Value> EvalPipe(Binary b, EvalContext ctx)
+    {
+        Value left = await EvalNode(b.Left, ctx).ConfigureAwait(false);
+        var arg = new RawLit(left, b.Left.Span);
+
+        Call call = b.Right switch
+        {
+            Call c => new Call(c.Callee, c.Args.Insert(0, arg), b.Span),
+            _ => new Call(b.Right, ImmutableArray.Create<Node>(arg), b.Span),
+        };
+        return await EvalCall(call, ctx).ConfigureAwait(false);
     }
 
     private async ValueTask<Value> EvalAssignment(Binary b, EvalContext ctx)

@@ -119,8 +119,9 @@ internal sealed class SimplifyVisitor(OperatorTable ops, ParserConfig config, Js
         Node left = Simplify(b.Left);
         Node right = Simplify(b.Right);
 
-        // Don't fold assignments or short-circuits.
-        if (b.Op is "=" or "and" or "&&" or "or" or "||")
+        // Don't fold assignments, short-circuits, or pipes (a pipe invokes a
+        // function value on its right-hand side).
+        if (b.Op is "=" or "and" or "&&" or "or" or "||" or "|>")
         {
             return new Binary(b.Op, left, right, b.Span);
         }

@@ -133,6 +133,8 @@ public sealed class TypeInference
             // would cause false positives in dead-branch analysis.
             "and" or "or" or "&&" or "||" => ValueKind.Unknown,
             "??" => ValueKind.Unknown,
+            // `x |> f(a)` is `f(x, a)`; the result type is the call's.
+            "|>" => right,
             "=" => right,
             "[" => ValueKind.Unknown,
             "as" => b.Right switch

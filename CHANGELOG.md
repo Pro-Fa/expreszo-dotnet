@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The `|>` pipe operator. `value |> fn(a, b)` evaluates as `fn(value, a, b)`:
+  the piped value becomes the first argument, and `value |> fn` evaluates as
+  `fn(value)`. Chains left-associatively and binds looser than every arithmetic,
+  comparison and logical operator, so everything to its left is piped.
+  Combining a pipeline's result with another operator requires parentheses,
+  e.g. `(items |> count) > 3`. Feature parity with `@pro-fa/expreszo`.
+
 ## [0.7.0] - 2026-11-06
 
 ### Added
